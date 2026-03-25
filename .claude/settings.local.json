@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(.venv/Scripts/python.exe -c \"\nimport ast, sys\nfiles = [\n    'main.py',\n    'core/hashing.py',\n    'core/asymmetric.py',\n    'core/signature.py',\n    'core/certificate.py',\n    'gui/app.py',\n    'gui/pages/confidentiality.py',\n    'gui/pages/integrity.py',\n    'gui/pages/signature_page.py',\n    'gui/pages/certificate_page.py',\n]\nfor f in files:\n    src = open\\(f\\).read\\(\\)\n    try:\n        ast.parse\\(src\\)\n        print\\(f'SYNTAX OK  {f}'\\)\n    except SyntaxError as e:\n        print\\(f'SYNTAX ERR {f}: {e}'\\)\n        sys.exit\\(1\\)\n\")",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport ast, sys\nfiles = [\n    'gui/app.py',\n    'gui/pages/confidentiality.py',\n    'gui/pages/integrity.py',\n    'gui/pages/signature_page.py',\n    'gui/pages/certificate_page.py',\n]\nfor f in files:\n    try:\n        ast.parse\\(open\\(f\\).read\\(\\)\\)\n        print\\(f'OK  {f}'\\)\n    except SyntaxError as e:\n        print\\(f'ERR {f}: {e}'\\)\n        sys.exit\\(1\\)\nprint\\(\\)\nprint\\('All syntax checks passed.'\\)\n\")",
+      "Bash(.venv/Scripts/python.exe -c \"\nimport ast, sys\nfiles = [\n    'gui/app.py',\n    'gui/pages/confidentiality.py',\n    'gui/pages/integrity.py',\n    'gui/pages/signature_page.py',\n    'gui/pages/certificate_page.py',\n]\nfor f in files:\n    try:\n        src = open\\(f, encoding='utf-8'\\).read\\(\\)\n        ast.parse\\(src\\)\n        print\\(f'OK  {f}'\\)\n    except SyntaxError as e:\n        print\\(f'ERR {f}: {e}'\\)\n        sys.exit\\(1\\)\nprint\\(\\)\nprint\\('All syntax checks passed.'\\)\n\")"
+    ]
+  }
+}
