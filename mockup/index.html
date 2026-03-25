@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CipherPath — Learn Cybersecurity</title>
+<style>
+  /* ── Reset & base ────────────────────────────────────────────────────── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --neon:   #00ff41;
+    --cyan:   #00f0ff;
+    --amber:  #ffb000;
+    --bg:     #060b14;
+    --navy:   #0a1628;
+    --card:   #0d1f35;
+    --border: rgba(0,240,255,0.15);
+    --glow-g: rgba(0,255,65,0.35);
+    --glow-c: rgba(0,240,255,0.35);
+  }
+
+  html, body {
+    width: 100%; height: 100%;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: #fff;
+    overflow-x: hidden;
+  }
+
+  /* ── Background canvas ───────────────────────────────────────────────── */
+  .bg-canvas {
+    position: fixed; inset: 0; z-index: 0; overflow: hidden;
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, #0d2a4a 0%, #060b14 60%);
+  }
+
+  /* Circuit grid */
+  .bg-canvas::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,240,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,240,255,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+
+  /* Radar rings */
+  .radar {
+    position: absolute;
+    right: -100px; bottom: -120px;
+    width: 900px; height: 900px;
+    border-radius: 50%;
+    background: transparent;
+    pointer-events: none;
+  }
+  .radar span {
+    position: absolute; border-radius: 50%;
+    border: 1px solid rgba(0,240,255,0.07);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+  }
+  .radar span:nth-child(1) { width: 200px; height: 200px; }
+  .radar span:nth-child(2) { width: 370px; height: 370px; }
+  .radar span:nth-child(3) { width: 540px; height: 540px; }
+  .radar span:nth-child(4) { width: 710px; height: 710px; }
+  .radar span:nth-child(5) { width: 880px; height: 880px; }
+
+  /* Floating particles */
+  .particle {
+    position: absolute; border-radius: 50%;
+    background: var(--neon); opacity: 0.55;
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-18px); }
+  }
+
+  /* Glow blobs */
+  .blob {
+    position: absolute; border-radius: 50%;
+    filter: blur(80px); pointer-events: none; opacity: 0.18;
+  }
+
+  /* ── Layout ──────────────────────────────────────────────────────────── */
+  .page { position: relative; z-index: 1; min-height: 100vh; }
+
+  /* ── Announcement banner ─────────────────────────────────────────────── */
+  .banner {
+    background: linear-gradient(90deg, #051022 0%, #0a2040 50%, #051022 100%);
+    border-bottom: 1px solid rgba(0,240,255,0.2);
+    padding: 9px 40px;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    font-size: 13.5px; letter-spacing: 0.3px;
+  }
+  .banner-badge {
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(135deg, #1a3a6e 0%, #0d2850 100%);
+    border: 1px solid rgba(0,240,255,0.3);
+    border-radius: 6px;
+    padding: 4px 12px 4px 8px;
+    font-size: 12px; font-weight: 700;
+    color: var(--cyan); letter-spacing: 0.5px;
+    box-shadow: 0 0 12px rgba(0,240,255,0.2);
+  }
+  .shield-icon {
+    width: 22px; height: 22px;
+    background: linear-gradient(135deg, #1a8fff 0%, #00f0ff 100%);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 62%, 50% 100%, 0% 62%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 10px rgba(0,240,255,0.6);
+  }
+  .banner-text { color: #b0c8e8; }
+  .banner-text strong { color: #fff; }
+  .banner-link {
+    color: var(--cyan); text-decoration: none; font-weight: 600; font-size: 12.5px;
+    border: 1px solid rgba(0,240,255,0.35);
+    border-radius: 4px; padding: 2px 10px;
+    transition: all .2s;
+  }
+  .banner-link:hover { background: rgba(0,240,255,0.1); }
+
+  /* ── Nav ─────────────────────────────────────────────────────────────── */
+  nav {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 60px;
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+    background: rgba(6,11,20,0.6);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    text-decoration: none;
+  }
+  .logo-icon {
+    width: 38px; height: 38px; position: relative;
+  }
+  .logo-icon svg { width: 38px; height: 38px; }
+  .logo-name {
+    font-size: 20px; font-weight: 800; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #fff 30%, var(--cyan) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .nav-links {
+    display: flex; align-items: center; gap: 32px;
+    list-style: none;
+  }
+  .nav-links a {
+    color: #8aa4c0; text-decoration: none;
+    font-size: 14px; font-weight: 500; transition: color .2s;
+  }
+  .nav-links a:hover { color: #fff; }
+
+  .nav-right { display: flex; align-items: center; gap: 14px; }
+
+  .btn-login {
+    color: #9ab8d4; background: transparent;
+    border: 1px solid rgba(154,184,212,0.25);
+    border-radius: 8px; padding: 9px 22px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    transition: all .2s;
+  }
+  .btn-login:hover { border-color: var(--cyan); color: var(--cyan); }
+
+  .btn-join {
+    background: var(--neon); color: #000;
+    border: none; border-radius: 8px;
+    padding: 9px 22px; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all .2s;
+    box-shadow: 0 0 18px rgba(0,255,65,0.4);
+    letter-spacing: 0.3px;
+  }
+  .btn-join:hover {
+    background: #1fff55;
+    box-shadow: 0 0 28px rgba(0,255,65,0.65);
+    transform: translateY(-1px);
+  }
+
+  /* ── Hero ────────────────────────────────────────────────────────────── */
+  .hero {
+    display: grid;
+    grid-template-columns: 1fr 520px;
+    gap: 0;
+    align-items: center;
+    min-height: calc(100vh - 106px);
+    padding: 60px 60px 40px;
+    max-width: 1380px;
+    margin: 0 auto;
+  }
+
+  .hero-left { max-width: 620px; }
+
+  .hero-pill {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(0,240,255,0.08);
+    border: 1px solid rgba(0,240,255,0.25);
+    border-radius: 30px; padding: 6px 14px 6px 8px;
+    font-size: 12.5px; font-weight: 600; color: var(--cyan);
+    margin-bottom: 28px; letter-spacing: 0.4px;
+  }
+  .hero-pill .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--neon);
+    box-shadow: 0 0 6px var(--neon);
+    animation: pulse 2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  .hero-title {
+    font-size: 52px; font-weight: 900; line-height: 1.1;
+    letter-spacing: -1.5px; margin-bottom: 20px;
+  }
+  .hero-title .accent { color: var(--neon); }
+
+  .hero-sub {
+    font-size: 17px; color: #7a9ab8; line-height: 1.65;
+    margin-bottom: 36px; max-width: 490px;
+  }
+
+  /* Email CTA */
+  .cta-row {
+    display: flex; gap: 10px; margin-bottom: 22px;
+  }
+  .cta-input {
+    flex: 1; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(0,240,255,0.25);
+    border-radius: 10px; padding: 14px 20px;
+    font-size: 15px; color: #fff; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    backdrop-filter: blur(6px);
+  }
+  .cta-input::placeholder { color: #4a6a88; }
+  .cta-input:focus {
+    border-color: var(--neon);
+    box-shadow: 0 0 0 3px rgba(0,255,65,0.12);
+  }
+  .cta-btn {
+    background: var(--neon); color: #000;
+    border: none; border-radius: 10px;
+    padding: 14px 28px; font-size: 15px; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+    box-shadow: 0 0 22px rgba(0,255,65,0.45);
+    transition: all .2s; letter-spacing: 0.3px;
+  }
+  .cta-btn:hover {
+    background: #1fff55;
+    box-shadow: 0 0 34px rgba(0,255,65,0.7);
+    transform: translateY(-1px);
+  }
+
+  /* Checkmarks */
+  .checks { display: flex; gap: 28px; }
+  .check-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 14px; color: #8aafcc; font-weight: 500;
+  }
+  .check-icon {
+    width: 20px; height: 20px; border-radius: 50%;
+    background: rgba(0,255,65,0.15);
+    border: 1.5px solid var(--neon);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px rgba(0,255,65,0.3);
+  }
+  .check-icon svg { width: 11px; height: 11px; }
+
+  /* Trust bar */
+  .trust-bar {
+    margin-top: 44px; padding-top: 28px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    display: flex; align-items: center; gap: 28px;
+  }
+  .trust-label {
+    font-size: 12px; color: #4a6a88; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 1px; white-space: nowrap;
+  }
+  .trust-stats {
+    display: flex; gap: 28px;
+  }
+  .stat { text-align: left; }
+  .stat-num {
+    font-size: 20px; font-weight: 800; color: #fff;
+    letter-spacing: -0.5px;
+  }
+  .stat-num span { color: var(--neon); }
+  .stat-lbl { font-size: 11px; color: #4a6a88; margin-top: 1px; }
+  .divider-v {
+    width: 1px; height: 32px;
+    background: rgba(255,255,255,0.1);
+  }
+
+  /* ── Hero right: character panel ─────────────────────────────────────── */
+  .hero-right {
+    position: relative;
+    display: flex; justify-content: center; align-items: center;
+    height: 620px;
+  }
+
+  /* Glow ring behind character */
+  .char-ring {
+    position: absolute;
+    width: 420px; height: 420px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(0,240,255,0.12) 0%, transparent 70%);
+    border: 1px solid rgba(0,240,255,0.12);
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    animation: ring-pulse 4s ease-in-out infinite;
+  }
+  @keyframes ring-pulse {
+    0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 1; }
+    50%      { transform: translate(-50%,-50%) scale(1.04); opacity: 0.7; }
+  }
+  .char-ring-2 {
+    position: absolute;
+    width: 520px; height: 520px; border-radius: 50%;
+    border: 1px solid rgba(0,240,255,0.05);
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+  }
+
+  /* Floating UI cards */
+  .float-card {
+    position: absolute;
+    background: rgba(10,22,40,0.85);
+    border: 1px solid rgba(0,240,255,0.2);
+    border-radius: 12px; padding: 12px 16px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    animation: float-card 5s ease-in-out infinite;
+  }
+  @keyframes float-card {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+  }
+  .fc-top-left {
+    top: 80px; left: -30px;
+    animation-delay: -1.5s;
+  }
+  .fc-bottom-right {
+    bottom: 80px; right: -20px;
+    animation-delay: -3s;
+  }
+  .fc-top-right {
+    top: 50px; right: 10px;
+    animation-delay: -0.8s;
+  }
+
+  .fc-label { font-size: 10px; color: #4a7090; text-transform: uppercase;
+    letter-spacing: 0.8px; margin-bottom: 6px; }
+  .fc-value { font-size: 15px; font-weight: 700; color: #fff; }
+  .fc-sub { font-size: 11px; color: #4a7090; margin-top: 2px; }
+
+  .badge-row { display: flex; gap: 6px; margin-top: 6px; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px;
+    border-radius: 4px; letter-spacing: 0.5px;
+  }
+  .badge-green { background: rgba(0,255,65,0.15); color: var(--neon);
+    border: 1px solid rgba(0,255,65,0.3); }
+  .badge-cyan  { background: rgba(0,240,255,0.12); color: var(--cyan);
+    border: 1px solid rgba(0,240,255,0.3); }
+  .badge-amber { background: rgba(255,176,0,0.12); color: var(--amber);
+    border: 1px solid rgba(255,176,0,0.3); }
+
+  /* Progress bar */
+  .prog-bar-wrap {
+    margin-top: 8px; width: 160px;
+    background: rgba(255,255,255,0.08); border-radius: 4px; height: 6px; overflow: hidden;
+  }
+  .prog-bar-fill {
+    height: 100%; border-radius: 4px;
+    background: linear-gradient(90deg, var(--neon), var(--cyan));
+    box-shadow: 0 0 8px rgba(0,255,65,0.5);
+  }
+
+  /* ── Cyber ninja character (SVG) ─────────────────────────────────────── */
+  .character-wrap {
+    position: relative; z-index: 2;
+    animation: float-char 5s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px rgba(0,240,255,0.3))
+            drop-shadow(0 20px 40px rgba(0,0,0,0.6));
+  }
+  @keyframes float-char {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    25%      { transform: translateY(-12px) rotate(1deg); }
+    75%      { transform: translateY(-6px) rotate(-1deg); }
+  }
+
+  /* ── Feature row ─────────────────────────────────────────────────────── */
+  .features {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;
+    padding: 0 60px 80px; max-width: 1380px; margin: 0 auto;
+  }
+  .feat-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px; padding: 26px;
+    transition: border-color .25s, transform .25s, box-shadow .25s;
+    cursor: pointer;
+  }
+  .feat-card:hover {
+    border-color: rgba(0,240,255,0.4);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.35), 0 0 0 1px rgba(0,240,255,0.15);
+  }
+  .feat-icon {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 16px; font-size: 22px;
+  }
+  .feat-icon.green { background: rgba(0,255,65,0.12); box-shadow: 0 0 16px rgba(0,255,65,0.2); }
+  .feat-icon.cyan  { background: rgba(0,240,255,0.12); box-shadow: 0 0 16px rgba(0,240,255,0.2); }
+  .feat-icon.amber { background: rgba(255,176,0,0.12); box-shadow: 0 0 16px rgba(255,176,0,0.2); }
+  .feat-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; }
+  .feat-desc  { font-size: 13.5px; color: #5a7a9a; line-height: 1.6; }
+
+  /* ── Scrollbar ───────────────────────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(0,240,255,0.2); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ── Background ──────────────────────────────────────────────────────────── -->
+<div class="bg-canvas">
+  <div class="radar">
+    <span></span><span></span><span></span><span></span><span></span>
+  </div>
+  <!-- Glow blobs -->
+  <div class="blob" style="width:500px;height:500px;background:rgba(0,240,255,0.25);top:-100px;left:-150px;"></div>
+  <div class="blob" style="width:600px;height:600px;background:rgba(0,100,255,0.15);top:200px;right:-200px;"></div>
+  <div class="blob" style="width:400px;height:400px;background:rgba(0,255,65,0.1);bottom:0;left:30%;"></div>
+  <!-- Particles -->
+  <div class="particle" style="width:3px;height:3px;top:18%;left:12%;animation-delay:-1s;"></div>
+  <div class="particle" style="width:2px;height:2px;top:35%;left:22%;animation-delay:-3s;opacity:.35;"></div>
+  <div class="particle" style="width:4px;height:4px;top:60%;left:8%;animation-delay:-2s;background:var(--cyan);"></div>
+  <div class="particle" style="width:2px;height:2px;top:75%;left:18%;animation-delay:-4s;"></div>
+  <div class="particle" style="width:3px;height:3px;top:25%;left:70%;animation-delay:-0.5s;background:var(--cyan);"></div>
+  <div class="particle" style="width:2px;height:2px;top:50%;left:85%;animation-delay:-2.5s;"></div>
+</div>
+
+<!-- ── Page ────────────────────────────────────────────────────────────────── -->
+<div class="page">
+
+  <!-- Announcement banner -->
+  <div class="banner">
+    <span class="banner-text">🎉 <strong>New: Security Analyst Level 2 (SAL2)</strong> has arrived — the most advanced path yet.</span>
+    <a href="#" class="banner-link">Explore now →</a>
+    <div class="banner-badge">
+      <div class="shield-icon"></div>
+      SAL2
+    </div>
+  </div>
+
+  <!-- Nav -->
+  <nav>
+    <a href="#" class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Cloud shape -->
+          <path d="M8 26C4.7 26 2 23.3 2 20s2.7-6 6-6c.4 0 .8 0 1.2.1C10.1 11.7 13.3 9 17 9c3 0 5.7 1.6 7.2 4 .4-.1.9-.1 1.3-.1 3.3 0 6 2.7 6 6s-2.7 6-6 6H8z" fill="url(#cg1)" opacity=".9"/>
+          <!-- Binary lines inside -->
+          <text x="8" y="22" font-family="Consolas,monospace" font-size="6.5" fill="#060b14" font-weight="700">01</text>
+          <text x="8" y="28.5" font-family="Consolas,monospace" font-size="6.5" fill="#060b14" opacity=".5">10</text>
+          <!-- Glow dot -->
+          <circle cx="29" cy="12" r="3" fill="#00ff41" opacity=".9"/>
+          <circle cx="29" cy="12" r="5" fill="none" stroke="#00ff41" stroke-width="1" opacity=".3"/>
+          <defs>
+            <linearGradient id="cg1" x1="2" y1="9" x2="36" y2="28" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#00f0ff"/>
+              <stop offset="1" stop-color="#0060ff"/>
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      <span class="logo-name">CipherPath</span>
+    </a>
+
+    <ul class="nav-links">
+      <li><a href="#">Learn</a></li>
+      <li><a href="#">Paths</a></li>
+      <li><a href="#">Challenges</a></li>
+      <li><a href="#">Leaderboard</a></li>
+      <li><a href="#">Enterprise</a></li>
+    </ul>
+
+    <div class="nav-right">
+      <button class="btn-login">Log In</button>
+      <button class="btn-join">Join for FREE</button>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <section class="hero">
+
+    <!-- Left -->
+    <div class="hero-left">
+      <div class="hero-pill">
+        <span class="dot"></span>
+        LIVE &nbsp;·&nbsp; 2.4M+ Learners Worldwide
+      </div>
+
+      <h1 class="hero-title">
+        Anyone can learn<br>
+        cyber security<br>
+        with <span class="accent">CipherPath</span>
+      </h1>
+
+      <p class="hero-sub">
+        Hands-on cybersecurity training through real-world scenarios,<br>
+        guided paths, and live attack simulations.
+      </p>
+
+      <div class="cta-row">
+        <input class="cta-input" type="email" placeholder="Enter your email address" />
+        <button class="cta-btn">Join for FREE →</button>
+      </div>
+
+      <div class="checks">
+        <div class="check-item">
+          <div class="check-icon">
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          Beginner friendly
+        </div>
+        <div class="check-item">
+          <div class="check-icon">
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          Guided paths &amp; challenges
+        </div>
+        <div class="check-item">
+          <div class="check-icon">
+            <svg viewBox="0 0 12 12" fill="none">
+              <path d="M2 6l3 3 5-5" stroke="#00ff41" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          No setup required
+        </div>
+      </div>
+
+      <!-- Trust stats -->
+      <div class="trust-bar">
+        <span class="trust-label">Trusted by</span>
+        <div class="trust-stats">
+          <div class="stat">
+            <div class="stat-num">2.4<span>M+</span></div>
+            <div class="stat-lbl">Active learners</div>
+          </div>
+          <div class="divider-v"></div>
+          <div class="stat">
+            <div class="stat-num">600<span>+</span></div>
+            <div class="stat-lbl">Real-world labs</div>
+          </div>
+          <div class="divider-v"></div>
+          <div class="stat">
+            <div class="stat-num">98<span>%</span></div>
+            <div class="stat-lbl">Satisfaction rate</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right: Character + floating UI cards -->
+    <div class="hero-right">
+      <div class="char-ring"></div>
+      <div class="char-ring-2"></div>
+
+      <!-- Cyber ninja SVG character -->
+      <div class="character-wrap">
+        <svg width="420" height="540" viewBox="0 0 420 540" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+          <!-- ── Jetpack exhaust glow ── -->
+          <ellipse cx="210" cy="480" rx="50" ry="18" fill="rgba(0,240,255,0.15)" filter="url(#blur1)"/>
+          <ellipse cx="210" cy="490" rx="30" ry="12" fill="rgba(0,255,65,0.2)" filter="url(#blur1)"/>
+
+          <!-- ── Exhaust flames ── -->
+          <path d="M188 440 Q185 470 176 495 Q185 485 195 498 Q197 475 200 455Z" fill="url(#flame1)" opacity=".85"/>
+          <path d="M232 440 Q235 470 244 495 Q235 485 225 498 Q223 475 220 455Z" fill="url(#flame1)" opacity=".85"/>
+          <path d="M193 445 Q190 462 184 478 Q192 470 198 480 Q198 462 200 448Z" fill="rgba(255,255,255,0.6)"/>
+          <path d="M227 445 Q230 462 236 478 Q228 470 222 480 Q222 462 220 448Z" fill="rgba(255,255,255,0.6)"/>
+
+          <!-- ── Jetpack body ── -->
+          <rect x="178" y="370" width="64" height="78" rx="10" fill="url(#jetpack_g)" stroke="rgba(0,240,255,0.5)" stroke-width="1.5"/>
+          <!-- Jetpack details -->
+          <rect x="186" y="378" width="20" height="28" rx="4" fill="rgba(0,0,0,0.4)" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <rect x="214" y="378" width="20" height="28" rx="4" fill="rgba(0,0,0,0.4)" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <circle cx="196" cy="418" r="4" fill="#00f0ff" opacity=".9"/>
+          <circle cx="224" cy="418" r="4" fill="#00ff41" opacity=".9"/>
+          <rect x="186" y="430" width="48" height="6" rx="3" fill="rgba(0,240,255,0.3)"/>
+
+          <!-- ── Body suit ── -->
+          <path d="M165 230 C155 245 148 270 150 310 L160 380 L260 380 L270 310 C272 270 265 245 255 230 C240 215 220 208 210 208 C200 208 180 215 165 230Z"
+                fill="url(#suit_g)"/>
+          <!-- Suit chest plate -->
+          <path d="M185 235 L210 225 L235 235 L240 290 L210 300 L180 290Z"
+                fill="url(#chest_g)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <!-- Chest glow panel -->
+          <path d="M198 255 L210 248 L222 255 L222 278 L210 284 L198 278Z"
+                fill="rgba(0,240,255,0.15)" stroke="#00f0ff" stroke-width="1.5"/>
+          <circle cx="210" cy="266" r="8" fill="rgba(0,240,255,0.2)" stroke="#00f0ff" stroke-width="1.5"/>
+          <circle cx="210" cy="266" r="4" fill="#00f0ff" opacity=".8"/>
+
+          <!-- Suit lines / panels -->
+          <path d="M185 235 L178 310" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <path d="M235 235 L242 310" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <path d="M175 305 L245 305" stroke="rgba(0,240,255,0.2)" stroke-width="1"/>
+
+          <!-- Orange accent shoulder bands -->
+          <path d="M165 232 C160 238 155 250 155 262 L172 255 C170 245 170 238 175 232Z"
+                fill="rgba(255,120,0,0.7)" stroke="rgba(255,150,0,0.5)" stroke-width="1"/>
+          <path d="M255 232 C260 238 265 250 265 262 L248 255 C250 245 250 238 245 232Z"
+                fill="rgba(255,120,0,0.7)" stroke="rgba(255,150,0,0.5)" stroke-width="1"/>
+
+          <!-- ── Left arm ── -->
+          <path d="M168 242 C150 252 132 268 122 295 C118 308 120 320 128 325 C136 330 146 324 152 312 L170 268Z"
+                fill="url(#arm_g)"/>
+          <!-- Left hand / glove -->
+          <ellipse cx="122" cy="328" rx="12" ry="10" fill="#0a3a5a" stroke="rgba(0,240,255,0.4)" stroke-width="1.5"/>
+          <!-- Wrist glow -->
+          <path d="M112 322 L132 322" stroke="#00f0ff" stroke-width="2" opacity=".7"/>
+
+          <!-- ── Right arm (raised, dynamic) ── -->
+          <path d="M252 242 C268 248 286 258 302 272 C316 284 322 296 316 308 C310 320 298 322 288 314 L262 268Z"
+                fill="url(#arm_g)"/>
+          <!-- Right hand holding holo-device -->
+          <ellipse cx="316" cy="310" rx="12" ry="10" fill="#0a3a5a" stroke="rgba(0,240,255,0.4)" stroke-width="1.5"/>
+          <!-- Holo device -->
+          <rect x="304" y="290" width="32" height="22" rx="4" fill="rgba(0,40,80,0.9)" stroke="#00f0ff" stroke-width="1.5"/>
+          <rect x="308" y="294" width="24" height="14" rx="2" fill="rgba(0,240,255,0.15)"/>
+          <!-- Holo screen lines -->
+          <line x1="310" y1="298" x2="330" y2="298" stroke="#00f0ff" stroke-width="0.8" opacity=".7"/>
+          <line x1="310" y1="301" x2="326" y2="301" stroke="#00ff41" stroke-width="0.8" opacity=".7"/>
+          <line x1="310" y1="304" x2="328" y2="304" stroke="#00f0ff" stroke-width="0.8" opacity=".5"/>
+          <!-- Holo glow -->
+          <ellipse cx="320" cy="288" rx="18" ry="8" fill="rgba(0,240,255,0.12)" filter="url(#blur1)"/>
+
+          <!-- ── Legs ── -->
+          <!-- Left leg -->
+          <path d="M178 375 L172 420 L164 460 L180 464 L192 425 L196 380Z"
+                fill="url(#leg_g)"/>
+          <!-- Right leg -->
+          <path d="M242 375 L248 420 L256 460 L240 464 L228 425 L224 380Z"
+                fill="url(#leg_g)"/>
+          <!-- Knee pads -->
+          <ellipse cx="168" cy="435" rx="12" ry="8" fill="rgba(0,80,120,0.8)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <ellipse cx="252" cy="435" rx="12" ry="8" fill="rgba(0,80,120,0.8)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <!-- Boots -->
+          <path d="M158 458 L180 460 L184 476 L152 478Z" fill="#05243a" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <path d="M240 460 L262 458 L268 478 L236 476Z" fill="#05243a" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <!-- Boot accent lines -->
+          <line x1="155" y1="468" x2="182" y2="468" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+          <line x1="238" y1="468" x2="265" y2="468" stroke="#00f0ff" stroke-width="1" opacity=".5"/>
+
+          <!-- ── Helmet ── -->
+          <!-- Helmet base -->
+          <ellipse cx="210" cy="168" rx="54" ry="60" fill="url(#helm_g)"/>
+          <!-- Visor -->
+          <path d="M165 160 C165 140 185 125 210 125 C235 125 255 140 255 160 L248 175 C244 188 228 196 210 196 C192 196 176 188 172 175Z"
+                fill="url(#visor_g)" stroke="rgba(0,240,255,0.6)" stroke-width="1.5"/>
+          <!-- Visor scan line -->
+          <path d="M168 162 L252 162" stroke="rgba(0,240,255,0.4)" stroke-width="1" stroke-dasharray="4 3"/>
+          <!-- Visor inner glow -->
+          <ellipse cx="210" cy="162" rx="36" ry="28" fill="rgba(0,240,255,0.08)"/>
+          <!-- Eyes glow (behind visor) -->
+          <ellipse cx="196" cy="160" rx="9" ry="6" fill="rgba(0,240,255,0.3)"/>
+          <ellipse cx="224" cy="160" rx="9" ry="6" fill="rgba(0,240,255,0.3)"/>
+          <ellipse cx="196" cy="160" rx="5" ry="3.5" fill="#00f0ff" opacity=".8"/>
+          <ellipse cx="224" cy="160" rx="5" ry="3.5" fill="#00f0ff" opacity=".8"/>
+          <!-- Helmet antenna -->
+          <line x1="210" y1="110" x2="210" y2="90" stroke="#00f0ff" stroke-width="2"/>
+          <circle cx="210" cy="87" r="4" fill="#00f0ff" opacity=".9"/>
+          <circle cx="210" cy="87" r="7" fill="none" stroke="#00f0ff" stroke-width="1" opacity=".4"/>
+          <!-- Helmet neck -->
+          <rect x="192" y="202" width="36" height="20" rx="4" fill="url(#suit_g)" stroke="rgba(0,240,255,0.3)" stroke-width="1"/>
+          <!-- Helmet side details -->
+          <rect x="156" y="152" width="12" height="24" rx="4" fill="rgba(0,80,120,0.7)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <rect x="252" y="152" width="12" height="24" rx="4" fill="rgba(0,80,120,0.7)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <!-- Side LEDs -->
+          <circle cx="162" cy="156" r="2.5" fill="#00ff41" opacity=".9"/>
+          <circle cx="258" cy="156" r="2.5" fill="#ffb000" opacity=".9"/>
+
+          <!-- ── Holographic HUD elements floating around ── -->
+          <!-- Left floating hex -->
+          <path d="M96 200 L108 194 L120 200 L120 212 L108 218 L96 212Z"
+                fill="rgba(0,240,255,0.08)" stroke="rgba(0,240,255,0.4)" stroke-width="1"/>
+          <text x="102" y="209" font-family="Consolas" font-size="6" fill="#00f0ff" opacity=".7">SYS</text>
+
+          <!-- Right floating hex -->
+          <path d="M300 230 L312 224 L324 230 L324 242 L312 248 L300 242Z"
+                fill="rgba(0,255,65,0.08)" stroke="rgba(0,255,65,0.4)" stroke-width="1"/>
+          <text x="305" y="239" font-family="Consolas" font-size="6" fill="#00ff41" opacity=".7">CTF</text>
+
+          <!-- Data stream lines -->
+          <path d="M108 210 L155 240" stroke="rgba(0,240,255,0.2)" stroke-width="1" stroke-dasharray="3 4"/>
+          <path d="M310 238 L262 265" stroke="rgba(0,255,65,0.2)" stroke-width="1" stroke-dasharray="3 4"/>
+
+          <!-- ── Gradient defs ── -->
+          <defs>
+            <filter id="blur1"><feGaussianBlur stdDeviation="6"/></filter>
+
+            <linearGradient id="suit_g" x1="150" y1="210" x2="270" y2="380" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0a2a45"/>
+              <stop offset="1" stop-color="#051828"/>
+            </linearGradient>
+
+            <linearGradient id="chest_g" x1="180" y1="225" x2="240" y2="300" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0d3560"/>
+              <stop offset="1" stop-color="#071a35"/>
+            </linearGradient>
+
+            <linearGradient id="arm_g" x1="120" y1="240" x2="200" y2="330" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0c2e4e"/>
+              <stop offset="1" stop-color="#061520"/>
+            </linearGradient>
+
+            <linearGradient id="leg_g" x1="165" y1="370" x2="190" y2="480" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0b2840"/>
+              <stop offset="1" stop-color="#041218"/>
+            </linearGradient>
+
+            <linearGradient id="helm_g" x1="156" y1="108" x2="264" y2="222" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0f3558"/>
+              <stop offset="1" stop-color="#071e38"/>
+            </linearGradient>
+
+            <linearGradient id="visor_g" x1="165" y1="125" x2="255" y2="196" gradientUnits="userSpaceOnUse">
+              <stop stop-color="rgba(0,60,100,0.9)"/>
+              <stop offset="0.5" stop-color="rgba(0,100,160,0.7)"/>
+              <stop offset="1" stop-color="rgba(0,60,100,0.9)"/>
+            </linearGradient>
+
+            <linearGradient id="jetpack_g" x1="178" y1="370" x2="242" y2="448" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#0d304f"/>
+              <stop offset="1" stop-color="#061520"/>
+            </linearGradient>
+
+            <linearGradient id="flame1" x1="0" y1="0" x2="0" y2="1" gradientUnits="objectBoundingBox">
+              <stop stop-color="#00f0ff"/>
+              <stop offset="0.4" stop-color="#00ff41"/>
+              <stop offset="1" stop-color="rgba(0,255,65,0)" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+
+      <!-- Floating UI cards around the character -->
+      <div class="float-card fc-top-left">
+        <div class="fc-label">Current Path</div>
+        <div class="fc-value">SOC Analyst</div>
+        <div class="badge-row">
+          <span class="badge badge-green">Level 2</span>
+          <span class="badge badge-cyan">Active</span>
+        </div>
+        <div class="prog-bar-wrap" style="margin-top:10px;">
+          <div class="prog-bar-fill" style="width:68%;"></div>
+        </div>
+        <div class="fc-sub" style="margin-top:5px;">68% complete</div>
+      </div>
+
+      <div class="float-card fc-top-right">
+        <div class="fc-label">Daily Streak</div>
+        <div class="fc-value" style="color:var(--amber);">🔥 &nbsp;14 Days</div>
+        <div class="fc-sub">+240 XP today</div>
+      </div>
+
+      <div class="float-card fc-bottom-right">
+        <div class="fc-label">Live Lab</div>
+        <div class="fc-value">OWASP Top 10</div>
+        <div class="badge-row">
+          <span class="badge badge-green">&#x25CF; Live</span>
+          <span class="badge badge-amber">Medium</span>
+        </div>
+        <div class="fc-sub">1,240 learners active</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Feature cards -->
+  <section class="features">
+    <div class="feat-card">
+      <div class="feat-icon green">🛡️</div>
+      <div class="feat-title">Structured Learning Paths</div>
+      <div class="feat-desc">Follow curated career paths from Beginner to Advanced — Web Hacking, SOC, Penetration Testing, and more.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon cyan">⚡</div>
+      <div class="feat-title">Real-World Labs</div>
+      <div class="feat-desc">Deploy live attack and defense scenarios in seconds. No VM setup — everything runs in your browser.</div>
+    </div>
+    <div class="feat-card">
+      <div class="feat-icon amber">🏆</div>
+      <div class="feat-title">CTF Competitions</div>
+      <div class="feat-desc">Compete in Capture The Flag events, earn badges, climb global leaderboards, and get noticed by employers.</div>
+    </div>
+  </section>
+
+</div><!-- /page -->
+</body>
+</html>
